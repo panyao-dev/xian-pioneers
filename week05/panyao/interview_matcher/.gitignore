@@ -1,0 +1,12 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+interviewer_profile.json
+real_results.json
+results.json
+trace.json
+kb_index.json
+rag_trace.json
+eval_result.json
+.idea/

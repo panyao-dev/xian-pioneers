@@ -16,6 +16,9 @@ w2-real = "interview_matcher.week2.real_resume_demo:main"
 w3-agent = "interview_matcher.week3.reflection_agent:main"
 w4-loop = "interview_matcher.week4.agent_loop:main"
 w4-probe = "interview_matcher.week4.probe_cases:main"
+w5-ingest = "interview_matcher.week5.ingest:main"
+w5-rag = "interview_matcher.week5.rag_agent:main"
+w5-eval = "interview_matcher.week5.evaluate:main"
 
 [[tool.uv.index]]
 url = "https://mirrors.aliyun.com/pypi/simple/"
