@@ -46,8 +46,9 @@ SYSTEM_PROMPT = (
 )
 
 
-def _execute(tool_name: str, args: dict) -> dict:
-    impl = tools.TOOL_IMPL.get(tool_name)
+def _execute(tool_name: str, args: dict, impl_map: dict | None = None) -> dict:
+    impls = impl_map if impl_map is not None else tools.TOOL_IMPL
+    impl = impls.get(tool_name)
     if impl is None:
         return {"error": f"未实现的工具：{tool_name}"}
     try:
@@ -58,8 +59,27 @@ def _execute(tool_name: str, args: dict) -> dict:
         return {"error": f"工具执行异常：{type(exc).__name__}: {exc}"}
 
 
-def run(question: str, max_steps: int = MAX_STEPS, model: str | None = None) -> dict:
-    """跑一次 Agent Loop，返回结构化结果（含 trace）。model 为空时取 .env 配置。"""
+def _default_checker(answer: str, ctx: dict) -> dict:
+    return validation.validate_output(answer, ctx["known_ids"])
+
+
+def run(
+    question: str,
+    max_steps: int = MAX_STEPS,
+    model: str | None = None,
+    toolset: list[dict] | None = None,
+    impl_map: dict | None = None,
+    system_prompt: str | None = None,
+    output_checker: Any = None,
+) -> dict:
+    """跑一次 Agent Loop，返回结构化结果（含 trace）。
+
+    Loop 本身不含业务知识：工具集、系统提示、输出校验都从外面注入，
+    默认值保持 W4 的面试官匹配场景。W5 的 RAG 只是换了一套注入参数。
+    """
+    toolset = toolset if toolset is not None else tools.TOOLS
+    system_prompt = system_prompt or SYSTEM_PROMPT
+    checker = output_checker or _default_checker
     trace: dict[str, Any] = {"question": question, "steps": [], "terminated_by": None}
     known_ids = _load_pool_ids()
 
@@ -75,13 +95,14 @@ def run(question: str, max_steps: int = MAX_STEPS, model: str | None = None) -> 
 
     client = LLMClient(model=model)
     messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": text},
     ]
     output_retries = 0
+    tool_outputs: list[dict] = []
 
     for step in range(1, max_steps + 1):
-        result = client.chat(messages, tools=tools.TOOLS)
+        result = client.chat(messages, tools=toolset)
         step_log: dict[str, Any] = {"step": step, "tool_calls": []}
 
         assistant_msg: dict = {"role": "assistant", "content": result["content"]}
@@ -98,7 +119,8 @@ def run(question: str, max_steps: int = MAX_STEPS, model: str | None = None) -> 
 
         # ---- 收敛分支：无工具调用 → 输出校验 ----
         if not result["tool_calls"]:
-            check = validation.validate_output(result["content"], known_ids)
+            check = checker(result["content"], {"known_ids": known_ids,
+                                                "tool_outputs": tool_outputs})
             step_log["output_check"] = check
 
             if check["ok"]:
@@ -133,7 +155,7 @@ def run(question: str, max_steps: int = MAX_STEPS, model: str | None = None) -> 
             name = tc["name"]
 
             # 闸门 2：工具名存在性
-            schema = validation.schema_of(name, tools.TOOLS)
+            schema = validation.schema_of(name, toolset)
             if schema is None:
                 error_payload = {"error": f"未知工具：{name}", "hint": "只能调用已注册的工具"}
                 print(f"[第 {step} 步] 拒绝未知工具：{name}")
@@ -165,7 +187,8 @@ def run(question: str, max_steps: int = MAX_STEPS, model: str | None = None) -> 
                                                "errors": arg_errors})
                 continue
 
-            output = _execute(name, args)
+            output = _execute(name, args, impl_map)
+            tool_outputs.append({"name": name, "args": args, "output": output})
             print(f"[第 {step} 步] 执行工具 {name}({json.dumps(args, ensure_ascii=False)})")
             print(f"          返回：{json.dumps(output, ensure_ascii=False)[:260]}")
             messages.append({"role": "tool", "tool_call_id": tc["id"],
