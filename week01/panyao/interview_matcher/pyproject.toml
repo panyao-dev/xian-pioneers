@@ -5,6 +5,8 @@ description = "Android 岗位面试官匹配 Agent（Agent Lab 学习营作业�
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "grandalf>=0.8",
+    "langgraph>=1.3.0",
     "openai>=3.46.0",
     "pypdf>=7.0.1",
 ]
@@ -19,6 +21,8 @@ w4-probe = "interview_matcher.week4.probe_cases:main"
 w5-ingest = "interview_matcher.week5.ingest:main"
 w5-rag = "interview_matcher.week5.rag_agent:main"
 w5-eval = "interview_matcher.week5.evaluate:main"
+w6-graph = "interview_matcher.week6.run_graph:main"
+w6-probe = "interview_matcher.week6.probe_graph:main"
 
 [[tool.uv.index]]
 url = "https://mirrors.aliyun.com/pypi/simple/"

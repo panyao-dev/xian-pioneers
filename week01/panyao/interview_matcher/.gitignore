@@ -10,3 +10,4 @@ kb_index.json
 rag_trace.json
 eval_result.json
 .idea/
+graph_trace.json

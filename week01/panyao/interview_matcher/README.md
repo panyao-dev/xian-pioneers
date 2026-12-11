@@ -13,6 +13,8 @@
 | `uv run w5-ingest` | `interview_matcher.week5.ingest` | 知识库入库：清洗 → 标题分块 → 过滤代码片段 → 写索引 |
 | `uv run w5-rag "问题"` | `interview_matcher.week5.rag_agent` | RAG 知识问答：检索 + 必须带 `[KB-xxxx]` 出处，检索为空则拒答 |
 | `uv run w5-eval` | `interview_matcher.week5.evaluate` | 检索评测：Recall@k / MRR / 拒答准确率，零 token |
+| `uv run w6-graph "问题" [--profile matcher|kb] [--max-steps N]` | `interview_matcher.week6.run_graph` | LangGraph 图版 Agent：四道闸门拆成独立节点，`--ascii` 打印图结构 |
+| `uv run w6-probe` | `interview_matcher.week6.probe_graph` | 节点级离线探针：四道闸门喂构造数据，不调模型、零 token |
 
 带参数示例：`uv run w1-tool-call "社招一般安排几轮面试？"`
 

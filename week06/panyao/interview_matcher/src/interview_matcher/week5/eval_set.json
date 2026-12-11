@@ -1,0 +1,22 @@
+{
+  "note": "检索层评测集：只测检索，不测生成。expected_heading 为期望命中的标题关键词（子串匹配）。",
+  "in_scope": [
+    {"id": "Q01", "question": "社招一般几轮面试？", "expected_heading": "二、面试轮次规则"},
+    {"id": "Q02", "question": "校招的面试流程是怎样的", "expected_heading": "二、面试轮次规则"},
+    {"id": "Q03", "question": "张工主攻哪些技术方向", "expected_heading": "四、面试官池"},
+    {"id": "Q04", "question": "陈工现在能面试吗", "expected_heading": "四、面试官池"},
+    {"id": "Q05", "question": "系统应用这个层级包含什么", "expected_heading": "三、标签体系"},
+    {"id": "Q06", "question": "什么是 OOV 标签", "expected_heading": "三、标签体系"},
+    {"id": "Q07", "question": "匹配打分具体怎么算", "expected_heading": "五、匹配打分口径"},
+    {"id": "Q08", "question": "候选人简历会被存下来吗", "expected_heading": "六、简历处理与合规"},
+    {"id": "Q09", "question": "系统会不会自动派单", "expected_heading": "一、业务定位"},
+    {"id": "Q10", "question": "HR 手动指定和规则排序冲突怎么办", "expected_heading": "五、匹配打分口径"},
+    {"id": "Q11", "question": "哪些情况要转人工处理", "expected_heading": "八、问题升级路径"},
+    {"id": "Q12", "question": "简历里的手机号怎么处理", "expected_heading": "六、简历处理与合规"}
+  ],
+  "out_of_scope": [
+    {"id": "O01", "question": "今天北京天气怎么样"},
+    {"id": "O02", "question": "帮我写一段快速排序代码"},
+    {"id": "O03", "question": "公司年假有几天"}
+  ]
+}

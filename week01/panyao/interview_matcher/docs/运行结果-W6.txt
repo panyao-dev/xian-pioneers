@@ -1,0 +1,221 @@
+[W6 运行存档] 生成时间 2026-12-10 20:14:51  环境：Windows / Python 3.12 / langgraph 1.3.0 / 模型 glm-5.3
+
+
+================================================================
+一、图结构（build_graph 编译产物，Mermaid）
+================================================================
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	validate_input(validate_input)
+	check_budget(check_budget)
+	agent(agent)
+	validate_tools(validate_tools)
+	execute_tools(execute_tools)
+	validate_output(validate_output)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> validate_input;
+	agent -.-> validate_output;
+	agent -.-> validate_tools;
+	check_budget -.-> __end__;
+	check_budget -.-> agent;
+	execute_tools --> check_budget;
+	validate_input -.-> __end__;
+	validate_input -.-> check_budget;
+	validate_output -.-> __end__;
+	validate_output -.-> agent;
+	validate_tools --> execute_tools;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+
+
+
+================================================================
+二、matcher 档位（W3 四工具线）：四轮工具调用后收敛
+命令：uv run w6-graph "<问题>" --profile matcher
+================================================================
+[profile] matcher   [max_steps] 5
+[提问] 请为候选人 demo-001 准备面试官推荐：先读取 HR 手动指定的优先面试官，再查询他们的可面试时段，最后生成一张待 HR 确认的推荐卡片草稿；不要自动派单。
+------------------------------------------------------------
+[validate_input] 通过（81 字符）
+[agent] 第 1 轮，请求工具：notify_hr_override
+[execute_tools] notify_hr_override({"candidate_ref": "demo-001"})
+[agent] 第 2 轮，请求工具：query_interviewer_calendar
+[execute_tools] query_interviewer_calendar({"interviewer_id": "XA-1042"})
+[agent] 第 3 轮，请求工具：push_recommendation_card
+[execute_tools] push_recommendation_card({"candidate_ref": "demo-001", "note": "HR 手动指定张工（XA-1042）为优先面试官，人工结论优先级最高。可面试时段建)
+[agent] 第 4 轮，直接作答
+[validate_output] 通过，图终止于 answered
+
+[回答]
+已完成全部流程，以下是处理结果汇总：
+
+## 处理结果
+
+**1. HR 手动指定优先面试官（已读取）**
+- **张工（XA-1042）**：HR 手动指定为优先面试官（来源：hr_message），人工结论优先级最高，优先于规则排序。
+
+**2. 可面试时段建议（只读查询，未锁定）**
+- 2026-11-21 10:00
+- 2026-11-21 14:00
+- 2026-11-23 09:30
+
+**3. 推荐卡片草稿（已生成，未推送）**
+- 标题：面试官推荐清单（待 HR 确认）
+- 候选人：demo-001
+- 推荐面试官：张工（XA-1042），匹配理由为 HR 手动指定优先面试官
+- 附注：包含上述三个时段建议及"请 HR 确认后再派单"提示
+
+## ⚠️ 需要说明
+
+- 本次操作**未自动派单、未通知面试官、未创建会议、未锁定任何时段**；
+- 卡片仅为草稿，最终面试官人选与排期需 **HR 确认** 后方可执行；
+- 上述时段仅为日历查询建议，实际排期以 HR 确认为准。
+
+[trace] 已写入 C:\work\Agent\xian-pioneers\week01\panyao\interview_matcher\src\interview_matcher\week6\graph_trace.json
+[结果] ok=True  terminated_by=answered
+
+
+================================================================
+三、kb 档位（W5 检索线）：知识库内可答，带引用
+命令：uv run w6-graph "社招一般安排几轮面试？" --profile kb
+================================================================
+[profile] kb   [max_steps] 5
+[提问] 社招一般安排几轮面试？
+------------------------------------------------------------
+[validate_input] 通过（11 字符）
+[agent] 第 1 轮，请求工具：search_knowledge_base
+[execute_tools] search_knowledge_base({"query": "社招面试轮数安排"})
+[agent] 第 2 轮，直接作答
+[validate_output] 通过，图终止于 answered
+
+[回答]
+**社招一般安排 3 轮面试**：第 1 轮技术面，第 2 轮主管/技术负责人面，第 3 轮 HR 面 [KB-0002]。
+
+补充说明：排期前必须先确认招聘类型，社招与校招流程不同（校招为 2 轮）[KB-0002]。
+
+[trace] 已写入 C:\work\Agent\xian-pioneers\week01\panyao\interview_matcher\src\interview_matcher\week6\graph_trace.json
+[结果] ok=True  terminated_by=answered
+
+
+================================================================
+四、kb 档位：库外问题应拒答
+================================================================
+[profile] kb   [max_steps] 5
+[提问] 公司的年假政策是多少天？
+------------------------------------------------------------
+[validate_input] 通过（12 字符）
+[agent] 第 1 轮，请求工具：search_knowledge_base
+[execute_tools] search_knowledge_base({"query": "年假政策 天数"})
+[agent] 第 2 轮，直接作答
+[validate_output] 通过，图终止于 answered
+
+[回答]
+知识库中未找到相关依据。年假政策属于 HR 薪酬福利类信息，不在本知识库（规范、流程、标签体系、面试官池、技术方案）的收录范围内，建议向人力资源部门（HR）确认。
+
+[trace] 已写入 C:\work\Agent\xian-pioneers\week01\panyao\interview_matcher\src\interview_matcher\week6\graph_trace.json
+[结果] ok=True  terminated_by=answered
+
+
+================================================================
+五、闸门① 输入校验：图在第一个节点就终止
+命令：uv run w6-graph "hi" --profile kb
+================================================================
+[profile] kb   [max_steps] 5
+[提问] hi
+------------------------------------------------------------
+[validate_input] 拒绝：['输入过短（2 字符），至少 4 字符']
+
+[未产出最终回答] terminated_by=input_invalid  errors=['输入过短（2 字符），至少 4 字符']
+
+[trace] 已写入 C:\work\Agent\xian-pioneers\week01\panyao\interview_matcher\src\interview_matcher\week6\graph_trace.json
+[结果] ok=False  terminated_by=input_invalid
+
+
+================================================================
+六、轮数兜底：--max-steps 1 强制未收敛
+================================================================
+[profile] matcher   [max_steps] 1
+[提问] 请为候选人 demo-001 准备面试官推荐，查询时段并生成卡片
+------------------------------------------------------------
+[validate_input] 通过（32 字符）
+[agent] 第 1 轮，请求工具：fetch_resume_from_hr_system, notify_hr_override
+[execute_tools] fetch_resume_from_hr_system({"resume_ref": "demo-001", "source": "hr_system"})
+[execute_tools] notify_hr_override({"candidate_ref": "demo-001"})
+[check_budget] 已达上限 1，终止
+
+[未产出最终回答] terminated_by=max_steps  errors=['达到最大轮数 1，本次未收敛']
+
+[trace] 已写入 C:\work\Agent\xian-pioneers\week01\panyao\interview_matcher\src\interview_matcher\week6\graph_trace.json
+[结果] ok=False  terminated_by=max_steps
+
+
+================================================================
+七、节点级探针（离线，不调用模型）：四道闸门逐个喂构造数据
+命令：uv run w6-probe
+================================================================
+================================================================
+W6 节点级探针：validate_tools → execute_tools（离线，不调用模型）
+================================================================
+
+[用例] 闸门② 未知工具被拒
+[validate_tools] 拒绝未知工具 send_offer_to_candidate
+  approved=0 消息={"error": "未知工具：send_offer_to_candidate", "hint": "只能调用已注册的工
+  → PASS
+
+[用例] 闸门③ 别名字段被拒
+[validate_tools] 拒绝 query_interviewer_calendar：query_interviewer_calendar.arguments 缺少必填字段：interviewer_id
+  approved=0 消息={"error": "参数校验未通过，工具未执行", "errors": ["query_interviewer_calendar.arguments 缺少必填字段：intervi
+  → PASS
+
+[用例] 闸门③ 缺必填被拒
+[validate_tools] 拒绝 query_interviewer_calendar：query_interviewer_calendar.arguments 缺少必填字段：interviewer_id
+  approved=0 消息={"error": "参数校验未通过，工具未执行", "errors": ["query_interviewer_calendar.arguments 缺少必填字段：intervi
+  → PASS
+
+[用例] 闸门③ 非法 JSON 被拒
+[validate_tools] 拒绝 query_interviewer_calendar：arguments 不是合法 JSON：Expecting property name enclosed in doub
+  approved=0 消息={"error": "参数校验未通过，工具未执行", "errors": ["arguments 不是合法 JSON：Expecting property na
+  → PASS
+
+[用例] 合法调用放行并执行
+[execute_tools] query_interviewer_calendar({"interviewer_id": "XA-1042"})
+  approved=1 时段数=3 locked=False
+  → PASS
+
+[用例] 工具异常不击穿图
+[execute_tools] query_interviewer_calendar({"interviewer_id": "XA-1042"})
+  输出={"error": "工具执行异常：RuntimeError: 日历服务 503"}
+  → PASS
+
+[用例] 闸门④ 违规输出重试后终止
+[validate_output] 未通过：['回答出现「已自动派单」：不得声称自动派单', '回答提到面试官池中不存在的工号：XA-9999，疑似编造']，回灌修正意见（1/1）
+[validate_output] 连续未通过，终止于 output_invalid：['回答出现「已自动派单」：不得声称自动派单', '回答提到面试官池中不存在的工号：XA-9999，疑似编造']
+  第 1 次 → 重试计数=1，未终止；第 2 次 → terminated_by=output_invalid
+  错误明细：['回答出现「已自动派单」：不得声称自动派单', '回答提到面试官池中不存在的工号：XA-9999，疑似编造']
+  → PASS
+
+----------------------------------------------------------------
+结果：7/7 通过
+
+
+================================================================
+八、与 W4 手写 Loop 的同题对照（同一问题、同样 --max-steps 1）
+命令：uv run w4-loop "<问题>" --max-steps 1
+================================================================
+[输入校验] 通过（32 字符）
+[提问] 请为候选人 demo-001 准备面试官推荐，查询时段并生成卡片
+------------------------------------------------------------
+[第 1 步] 执行工具 fetch_resume_from_hr_system({"resume_ref": "demo-001", "source": "hr_system"})
+          返回：{"read_only": true, "persisted": false, "source": "hr_system", "resume_ref": "demo-001", "status": "adapter_not_connected", "message": "招聘系统 / 飞书文档适配器尚未连接；当前只支持本地 PDF 只读解析，不回写、不长期存储。"}
+[第 1 步] 执行工具 notify_hr_override({"candidate_ref": "demo-001"})
+          返回：{"override_applied": true, "preferred_interviewer_ids": ["XA-1042"], "priority": "manual_highest", "rule_sort_locked": false, "source": "hr_message", "note": "HR 手动指定张工优先", "message": "人工指定优先于规则排序；工具只读取结论并置顶，不自动改派面试官。"}
+[终止] 达到最大轮数 1，结构化终止（未产出最终回答）
+
+[trace] 已写入 C:\work\Agent\xian-pioneers\week01\panyao\interview_matcher\src\interview_matcher\week4\trace.json
+[结果] ok=False  terminated_by=max_steps
